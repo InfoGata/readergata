@@ -199,9 +199,11 @@ ReaderGata is a plugin-based reading application for ebooks and PDFs, built with
      derives `versionCode` from it, the iOS target's "Version from package.json"
      build phase sets `CFBundleShortVersionString` and `CFBundleVersion` with
      the same formula, and the About page shows it.
-   - Analytics: PostHog is mounted only when `VITE_PUBLIC_POSTHOG_KEY` is set
-     (`AnalyticsProvider`), and `AnalyticsPreference` applies
-     `settings.disableAnalytics` with Do Not Track as a veto.
+   - Analytics is opt-in: `Analytics` initialises PostHog only when
+     `VITE_PUBLIC_POSTHOG_KEY` is set and `settings.shareAnalytics` is true,
+     with Do Not Track as a veto. `AnalyticsPrompt` asks once. Don't use
+     PostHog's own opt-out or `respect_dnt`: both are ignored in cookieless
+     "always" mode.
 
 7. **OTA updates (native app)**
    - `@capgo/capacitor-updater`, self-hosted, with `autoUpdate: false` and

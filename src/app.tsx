@@ -11,8 +11,7 @@ import Router from "./router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PluginsProvider } from "./contexts/PluginsContext";
 import { ExtensionProvider } from "./contexts/ExtensionContext";
-import AnalyticsProvider from "./components/AnalyticsProvider";
-import AnalyticsPreference from "./components/AnalyticsPreference";
+import Analytics from "./components/Analytics";
 import AppErrorBoundary from "./components/AppErrorBoundary";
 import OtaUpdates from "./components/OtaUpdates";
 
@@ -37,26 +36,24 @@ root.render(
         and the router's own error component only covers routes. */}
     <AppErrorBoundary>
       <OtaUpdates />
-      <AnalyticsProvider>
-        <Provider store={store}>
-          <PersistGate loading={null} persistor={persistor}>
-            {/* Inside PersistGate so it acts on the remembered choice rather
-                than the default, and inside the provider so there is a client. */}
-            <AnalyticsPreference />
-            <ThemeProvider defaultTheme="light">
-              <ExtensionProvider>
-                <IconContext.Provider value={{ className: "size-5" }}>
-                  <QueryClientProvider client={queryClient}>
-                    <PluginsProvider>
-                      <Router />
-                    </PluginsProvider>
-                  </QueryClientProvider>
-                </IconContext.Provider>
-              </ExtensionProvider>
-            </ThemeProvider>
-          </PersistGate>
-        </Provider>
-      </AnalyticsProvider>
+      <Provider store={store}>
+        <PersistGate loading={null} persistor={persistor}>
+          {/* Inside PersistGate so it acts on the remembered choice rather
+              than the default. */}
+          <Analytics />
+          <ThemeProvider defaultTheme="light">
+            <ExtensionProvider>
+              <IconContext.Provider value={{ className: "size-5" }}>
+                <QueryClientProvider client={queryClient}>
+                  <PluginsProvider>
+                    <Router />
+                  </PluginsProvider>
+                </QueryClientProvider>
+              </IconContext.Provider>
+            </ExtensionProvider>
+          </ThemeProvider>
+        </PersistGate>
+      </Provider>
     </AppErrorBoundary>
   </React.StrictMode>
 );

@@ -106,9 +106,9 @@ themselves as you build.
 ## Privacy
 
 No accounts, no profiles, and no books hosted by us. Anonymous, cookieless
-analytics is on by default and can be turned off in Settings; Do Not Track turns
-it off regardless, and a build with no analytics key configured loads none at
-all. See [the privacy page](https://www.readergata.com/privacy).
+analytics is opt-in: it is off unless you agree to it, and you can change your
+mind in Settings. Do Not Track turns it off regardless, and a build with no
+analytics key configured never collects any. See [the privacy page](https://www.readergata.com/privacy).
 
 To report abuse or a copyright concern, and for what we can and can't act on,
 see [ABUSE.md](ABUSE.md).

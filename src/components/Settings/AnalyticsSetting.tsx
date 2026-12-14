@@ -3,15 +3,15 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { analyticsConfigured, doNotTrackEnabled } from "@/lib/analytics";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { setDisableAnalytics } from "@/store/reducers/settingsReducer";
+import { setShareAnalytics } from "@/store/reducers/settingsReducer";
 import React from "react";
 import { useTranslation } from "react-i18next";
 
 const AnalyticsSetting: React.FC = () => {
   const { t } = useTranslation("settings");
   const dispatch = useAppDispatch();
-  const disableAnalytics = useAppSelector(
-    (state) => !!state.settings.disableAnalytics
+  const shareAnalytics = useAppSelector(
+    (state) => state.settings.shareAnalytics
   );
 
   // Nothing to offer a switch for in a build with no key.
@@ -26,9 +26,9 @@ const AnalyticsSetting: React.FC = () => {
           id="analytics"
           // Off and locked under Do Not Track: nothing is sent whatever the
           // setting says, and a switch that moves without effect would lie.
-          checked={!disableAnalytics && !doNotTrack}
+          checked={shareAnalytics === true && !doNotTrack}
           disabled={doNotTrack}
-          onCheckedChange={(checked) => dispatch(setDisableAnalytics(!checked))}
+          onCheckedChange={(checked) => dispatch(setShareAnalytics(checked))}
         />
         <Label htmlFor="analytics">{t("analytics")}</Label>
       </div>

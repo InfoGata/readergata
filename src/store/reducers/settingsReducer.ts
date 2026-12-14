@@ -35,10 +35,12 @@ interface SettingsState {
   corsProxyUrl?: string;
   disableAutoUpdatePlugins?: boolean;
   pluginsPreinstalled?: boolean;
+  /** Analytics is opt-in: undefined means never asked. See lib/analytics. */
+  shareAnalytics?: boolean;
   /**
-   * Stored as an opt-out so an existing install, whose persisted settings
-   * predate it, reads as analytics on -- the same default a new one gets. Do
-   * Not Track overrides it; see lib/analytics.
+   * No longer written. Analytics used to be on unless this was true, and
+   * persisted state still carries it: true is a "no" that shouldn't be asked
+   * again, but false was never a "yes".
    */
   disableAnalytics?: boolean;
   /** The chat assistant. Keys stay on this device. */
@@ -66,8 +68,8 @@ const settingsSlice = createSlice({
     setPluginsPreInstalled: (state) => {
       return { ...state, pluginsPreinstalled: true };
     },
-    setDisableAnalytics: (state, action: PayloadAction<boolean>) => {
-      return { ...state, disableAnalytics: action.payload };
+    setShareAnalytics: (state, action: PayloadAction<boolean>) => {
+      return { ...state, shareAnalytics: action.payload };
     },
     setChatProvider: (state, action: PayloadAction<ChatProviderKind>) => {
       const chat = state.chat ?? defaultChatSettings;
@@ -133,7 +135,7 @@ export const {
   saveCorsProxyUrl,
   toggleDisableAutoUpdatePlugins,
   setPluginsPreInstalled,
-  setDisableAnalytics,
+  setShareAnalytics,
   setChatProvider,
   setChatApiKey,
   setChatModel,

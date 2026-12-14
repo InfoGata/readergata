@@ -19,6 +19,9 @@ export default defineConfig({
   // Version and commit, so a bug report can name the build it came from.
   define: buildInfoDefine(),
   test: {
+    // Off as on CI, whatever this machine's .env has: with a key the layout
+    // shows the analytics prompt. The analytics tests stub their own.
+    env: { VITE_PUBLIC_POSTHOG_KEY: "" },
     environment: "jsdom",
     setupFiles: ["fake-indexeddb/auto", "src/test/before.ts"],
     teardownTimeout: 10000,
