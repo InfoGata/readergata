@@ -3,8 +3,8 @@
  * there and calls this in the native app instead.
  *
  * The native app already loads everything from the device, so a worker adds
- * nothing there. It also gets in the way of over-the-air updates: Capgo swaps
- * the bundle while the origin stays https://localhost, and a worker would
+ * nothing there. It also gets in the way of over-the-air updates: the updater
+ * swaps the bundle while the origin stays https://localhost, and a worker would
  * keep answering from its precache of the old one. Installs from before OTA
  * updates have a worker registered, so it is removed along with its caches.
  *

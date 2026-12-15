@@ -4,6 +4,7 @@ import DisableAutoUpdateSetting from "../components/Settings/DisableAutoUpdateSe
 import UpdateCorsSetting from "../components/Settings/UpdateCorsSetting";
 import ThemeChangeSetting from "../components/Settings/ThemeChangeSetting";
 import AnalyticsSetting from "../components/Settings/AnalyticsSetting";
+import OtaUpdatesSetting from "../components/Settings/OtaUpdatesSetting";
 import ChatSetting from "../components/Settings/ChatSetting";
 
 const Settings: React.FC = () => {
@@ -13,6 +14,7 @@ const Settings: React.FC = () => {
       <UpdateCorsSetting />
       <ThemeChangeSetting />
       <AnalyticsSetting />
+      <OtaUpdatesSetting />
       <ChatSetting />
     </div>
   );

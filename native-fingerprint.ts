@@ -11,8 +11,8 @@ import { join, relative } from "node:path";
  * An OTA bundle only replaces the web code, so it is safe to run only on a
  * binary built from the same native code. If a bundle calls a native plugin
  * method the installed binary doesn't have, that call fails.
- * Both sides carry this hash: the binary through the CapacitorUpdater
- * `version` in capacitor.config.ts, and the bundle through
+ * Both sides carry this hash: the binary through the LiveUpdate
+ * `defaultChannel` in capacitor.config.ts, and the bundle through
  * `__NATIVE_FINGERPRINT__`. src/lib/ota-update.ts only installs a bundle whose
  * hash matches the binary's.
  *
