@@ -8,7 +8,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PROVIDERS, supportsNativeSearch } from "@/lib/chat/config";
+import {
+  PROVIDERS,
+  isNativeSearchEnabled,
+  supportsNativeSearch,
+} from "@/lib/chat/config";
 import { Switch } from "@/components/ui/switch";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
@@ -54,13 +58,14 @@ const ChatSetting: React.FC = () => {
     chat?.searchApiKey ?? ""
   );
   const [useNativeSearch, setUseNativeSearch] = React.useState(
-    !chat?.disableNativeSearch
+    isNativeSearchEnabled({ ...chat, provider })
   );
 
   // The fields belong to whichever provider is selected.
   React.useEffect(() => {
     setApiKey(chat?.apiKeys[provider] ?? "");
     setModel(chat?.model ?? "");
+    setUseNativeSearch(isNativeSearchEnabled({ ...chat, provider }));
     // Only when the provider changes; typing shouldn't be overwritten.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [provider]);
@@ -87,7 +92,10 @@ const ChatSetting: React.FC = () => {
             ? undefined
             : (searchProvider as ChatSearchProvider),
         searchApiKey: searchApiKey.trim(),
-        disableNativeSearch: !useNativeSearch,
+        // Only a switch the user could see is a choice.
+        nativeSearch: canSearchNatively
+          ? { provider, enabled: useNativeSearch }
+          : undefined,
       })
     );
     toast.success(t("settings:chatSaved"));

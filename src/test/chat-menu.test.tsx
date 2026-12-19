@@ -10,6 +10,7 @@ import store from "../store/store";
 import {
   setChatApiKey,
   setChatProvider,
+  setChatSearch,
 } from "../store/reducers/settingsReducer";
 import { setChatOpen } from "../store/reducers/uiReducer";
 import { renderWithProviders } from "./renderWithProviders";
@@ -58,6 +59,17 @@ const configure = () =>
     store.dispatch(setChatApiKey({ provider: "anthropic", apiKey: "key" }));
     store.dispatch(setChatOpen(true));
   });
+
+const sendMessage = async (text: string) => {
+  const user = userEvent.setup();
+  const input = await screen.findByRole("textbox", {
+    name: i18next.t("chat:placeholder"),
+  });
+  const send = screen.getByRole("button", { name: i18next.t("chat:send") });
+  await user.type(input, text);
+  await waitFor(() => expect(send).toBeEnabled());
+  await user.click(send);
+};
 
 describe("ChatMenu", () => {
   it("asks for setup before there is a key", async () => {
@@ -209,6 +221,77 @@ describe("ChatMenu", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       i18next.t("chat:errorAuth", { provider: PROVIDERS.anthropic.label })
+    );
+  });
+
+  it("points a quota error at the web search switch only if it was on", async () => {
+    mockModel.current = new MockLanguageModelV4({
+      doStream: async () => {
+        throw new APICallError({
+          message: "You exceeded your current quota",
+          url: "https://generativelanguage.googleapis.com",
+          requestBodyValues: {},
+          statusCode: 429,
+          isRetryable: false,
+        });
+      },
+    });
+    const hint = i18next.t("chat:errorSearchQuota", {
+      provider: PROVIDERS.google.label,
+    });
+    act(() => {
+      store.dispatch(setChatProvider("google"));
+      store.dispatch(setChatApiKey({ provider: "google", apiKey: "key" }));
+      store.dispatch(setChatOpen(true));
+    });
+    renderWithProviders(<div />);
+
+    // Off by default for Gemini.
+    await sendMessage("hi");
+    expect(await screen.findByRole("alert")).not.toHaveTextContent(hint);
+
+    act(() => {
+      store.dispatch(
+        setChatSearch({ nativeSearch: { provider: "google", enabled: true } })
+      );
+    });
+    await sendMessage("hi again");
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(2));
+    expect(screen.getAllByRole("alert")[1]).toHaveTextContent(hint);
+  });
+
+  it("shows it's thinking until the reply starts", async () => {
+    let respond!: () => void;
+    const held = new Promise<void>((resolve) => (respond = resolve));
+    mockModel.current = new MockLanguageModelV4({
+      doStream: async () => {
+        await held;
+        return stream([
+          { type: "text-start", id: "t" },
+          { type: "text-delta", id: "t", delta: "Here you go." },
+          { type: "text-end", id: "t" },
+          {
+            type: "finish",
+            usage,
+            finishReason: { unified: "stop", raw: "end_turn" },
+          },
+        ]) as never;
+      },
+    });
+    configure();
+    renderWithProviders(<div />);
+
+    await sendMessage("hi");
+    expect(
+      await screen.findByText(i18next.t("chat:thinking"))
+    ).toBeInTheDocument();
+
+    respond();
+    expect(await screen.findByText("Here you go.")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByText(i18next.t("chat:thinking"))
+      ).not.toBeInTheDocument()
     );
   });
 });

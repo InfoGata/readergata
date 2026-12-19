@@ -17,7 +17,7 @@ import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { setChatOpen } from "../store/reducers/uiReducer";
 
 // The AI SDK and provider packages are several hundred KB, so they're loaded
-// on the first message rather than with the app shell.
+// when the panel opens rather than with the app shell.
 const loadEngine = () => import("../lib/chat/engine");
 
 export type ChatItem =
@@ -32,13 +32,22 @@ export type ChatItem =
       status: "running" | "done" | "error";
       output?: unknown;
     }
-  | { id: string; kind: "error"; error: ChatErrorKind; detail?: string };
+  | {
+      id: string;
+      kind: "error";
+      error: ChatErrorKind;
+      detail?: string;
+      /** The failed request included the provider's own web search. */
+      nativeSearch: boolean;
+    };
 
 export type ChatStatus = "idle" | "streaming";
 
 interface ChatContextInterface {
   items: ChatItem[];
   status: ChatStatus;
+  /** Streaming, but with no text arriving and no tool running to show for it. */
+  waiting: boolean;
   configProblem?: ChatConfigProblem;
   model?: { modelId: string; providerLabel: string };
   webSearch: boolean;
@@ -69,6 +78,7 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({
 
   const [items, setItems] = React.useState<ChatItem[]>([]);
   const [status, setStatus] = React.useState<ChatStatus>("idle");
+  const [waiting, setWaiting] = React.useState(false);
   const historyRef = React.useRef<ModelMessage[]>([]);
   const refsRef = React.useRef(new ChatRefs());
   const abortRef = React.useRef<AbortController | undefined>(undefined);
@@ -86,9 +96,10 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({
         : undefined,
     [settings?.searchProvider, settings?.searchApiKey]
   );
-  const webSearch = settings
-    ? getChatCapabilities(settings).nativeSearch || !!search
+  const nativeSearch = settings
+    ? getChatCapabilities(settings).nativeSearch
     : false;
+  const webSearch = nativeSearch || !!search;
 
   const reset = React.useCallback(() => {
     abortRef.current?.abort();
@@ -103,6 +114,14 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({
   React.useEffect(() => {
     reset();
   }, [modelKey, reset]);
+
+  // Opening the panel is a sign a message is coming, so the first one doesn't
+  // have to wait for the SDK too. A failure surfaces when it's sent.
+  const chatOpen = useAppSelector((state) => state.ui.chatOpen);
+  const ready = !configProblem;
+  React.useEffect(() => {
+    if (chatOpen && ready) loadEngine().catch(() => {});
+  }, [chatOpen, ready]);
 
   const openInViewer = React.useCallback(
     (target: ViewerTarget) => {
@@ -140,6 +159,7 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({
     const controller = new AbortController();
     abortRef.current = controller;
     setStatus("streaming");
+    setWaiting(true);
     setItems((prev) => [
       ...prev,
       { id: nanoid(), kind: "user", text: trimmed },
@@ -170,6 +190,7 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({
         switch (part.type) {
           case "text-delta": {
             if (!part.text) break;
+            setWaiting(false);
             if (!assistantId) {
               const id = nanoid();
               assistantId = id;
@@ -187,7 +208,13 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({
             }
             break;
           }
+          // The model may go on to think, or write out a long tool call.
+          case "text-end":
+          case "start-step":
+            setWaiting(true);
+            break;
           case "tool-call": {
+            setWaiting(false);
             assistantId = undefined;
             const id = nanoid();
             toolItemIds.set(part.toolCallId, id);
@@ -250,6 +277,7 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({
           {
             id: nanoid(),
             kind: "error",
+            nativeSearch,
             ...(engine?.classifyChatError(error) ?? {
               // The engine chunk itself failed to load, e.g. offline.
               error: "network" as const,
@@ -270,6 +298,7 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({
         abortRef.current = undefined;
       }
       setStatus("idle");
+      setWaiting(false);
     }
   };
 
@@ -280,6 +309,7 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({
       value={{
         items,
         status,
+        waiting,
         configProblem,
         model,
         webSearch,

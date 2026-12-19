@@ -298,7 +298,10 @@ ReaderGata is a plugin-based reading application for ebooks and PDFs, built with
    - Web search is the provider's own where it has one (`config.ts`
      `getChatCapabilities`). Otherwise the app-side `web_search` (Tavily/Brave
      key) and `fetch_page` tools stand in. Gemini only gets native search
-     from 3.0, which is the first version that mixes it with function tools.
+     from 3.0, which is the first version that mixes it with function tools,
+     and it is off by default there (`searchByDefault`): the free tier has no
+     search quota for Gemini 3 and refuses any request that includes the tool.
+     The switch is kept per provider (`chat.nativeSearch`).
    - `engine.ts` is the only module that imports `ai` / `@ai-sdk/*`, and
      `ChatContext` loads it with a dynamic import. Importing the SDK anywhere
      else statically puts ~900KB back into the app shell; `config.ts` and

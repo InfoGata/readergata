@@ -30,6 +30,16 @@ const isCurrentClaude = (modelId: string) =>
   /^claude-(fable-5-1|opus-5-5|opus-5|sonnet-5-5)$/.test(modelId);
 
 /**
+ * Gemini models that think at medium or high unless told otherwise, which
+ * delays the first word, and that accept "low". The Flash Lite models already
+ * default to minimal, so "low" would slow them down.
+ */
+const thinksTooLong = (modelId: string) =>
+  /^gemini-(3\.8-flash|3\.6-flash|3\.1-pro-preview|3-flash-preview|3-pro-preview)$/.test(
+    modelId
+  );
+
+/**
  * CapacitorHttp patches window.fetch with a bridge that buffers the whole
  * response, which would turn a streamed reply into one long wait. Capacitor
  * keeps the WebView's own fetch as CapacitorWebFetch; every provider here
@@ -105,6 +115,9 @@ export const createChatModel = (settings: ChatSettings): ChatModel => {
           ? { google_search: google.tools.googleSearch({}) }
           : {},
         capabilities,
+        providerOptions: thinksTooLong(modelId)
+          ? { google: { thinkingConfig: { thinkingLevel: "low" } } }
+          : undefined,
       };
     }
     case "openai-compatible": {

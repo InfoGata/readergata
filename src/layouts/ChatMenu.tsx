@@ -222,6 +222,9 @@ const ErrorRow: React.FC<{
       className="rounded-md border border-destructive p-2 text-sm text-destructive"
     >
       {text}
+      {item.error === "rateLimit" && item.nativeSearch ? (
+        <div className="mt-1">{t("errorSearchQuota", { provider })}</div>
+      ) : null}
       {item.error === "rateLimit" && item.detail ? (
         <div className="mt-1 text-xs opacity-80">{item.detail}</div>
       ) : null}
@@ -229,14 +232,42 @@ const ErrorRow: React.FC<{
   );
 };
 
+const SHOW_SECONDS_AFTER = 5;
+
+/** Shown while the model has nothing to show yet; the count proves it's alive. */
+const WaitingRow: React.FC = () => {
+  const { t } = useTranslation("chat");
+  const [seconds, setSeconds] = React.useState(0);
+
+  React.useEffect(() => {
+    const start = Date.now();
+    const timer = setInterval(
+      () => setSeconds(Math.floor((Date.now() - start) / 1000)),
+      1000
+    );
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <Loader2Icon className="size-4 animate-spin" />
+      <span role="status">{t("thinking")}</span>
+      {seconds >= SHOW_SECONDS_AFTER ? (
+        // Outside the status, so a screen reader doesn't read every second.
+        <span aria-hidden="true">{t("seconds", { seconds })}</span>
+      ) : null}
+    </div>
+  );
+};
+
 const ChatMessages: React.FC = () => {
-  const { items, refs, model, webSearch } = useChat();
+  const { items, refs, model, webSearch, waiting } = useChat();
   const { t } = useTranslation("chat");
   const endRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: "end" });
-  }, [items]);
+  }, [items, waiting]);
 
   if (!items.length) {
     return (
@@ -279,6 +310,7 @@ const ChatMessages: React.FC = () => {
             );
         }
       })}
+      {waiting && <WaitingRow />}
       <div ref={endRef} />
     </div>
   );

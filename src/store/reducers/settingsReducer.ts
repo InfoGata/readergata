@@ -19,9 +19,14 @@ export interface ChatSettings {
   searchProvider?: ChatSearchProvider;
   searchApiKey?: string;
   /**
-   * Skip the provider's own web search even where it has one. A provider can
-   * offer search but not on every plan: Gemini's free tier has no search
-   * quota for Gemini 3, and every request that includes the tool is refused.
+   * Whether to use each provider's own web search. Unset means the provider's
+   * default; see searchByDefault in lib/chat/config.
+   */
+  nativeSearch?: Partial<Record<ChatProviderKind, boolean>>;
+  /**
+   * No longer written. One switch used to cover every provider, and persisted
+   * state still carries it: true is a "no" for any provider without a choice
+   * of its own.
    */
   disableNativeSearch?: boolean;
 }
@@ -122,17 +127,23 @@ const settingsSlice = createSlice({
       action: PayloadAction<{
         searchProvider?: ChatSearchProvider;
         searchApiKey?: string;
-        disableNativeSearch?: boolean;
+        nativeSearch?: { provider: ChatProviderKind; enabled: boolean };
       }>
     ) => {
       const chat = state.chat ?? defaultChatSettings;
+      const { nativeSearch } = action.payload;
       return {
         ...state,
         chat: {
           ...chat,
           searchProvider: action.payload.searchProvider,
           searchApiKey: action.payload.searchApiKey || undefined,
-          disableNativeSearch: action.payload.disableNativeSearch || undefined,
+          nativeSearch: nativeSearch
+            ? {
+                ...chat.nativeSearch,
+                [nativeSearch.provider]: nativeSearch.enabled,
+              }
+            : chat.nativeSearch,
         },
       };
     },

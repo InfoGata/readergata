@@ -18,6 +18,13 @@ import { createChatTools } from "./tools";
 
 const MAX_STEPS = 12;
 
+/**
+ * Retries are silent, can each wait up to a minute when the provider asks for
+ * it, and count against a quota. One covers a passing overload; after that
+ * the user should see the error.
+ */
+const MAX_RETRIES = 1;
+
 export type ChatErrorKind =
   | "auth"
   | "rateLimit"
@@ -82,6 +89,7 @@ export const startChat = (options: StartChatOptions) => {
     messages: options.messages,
     tools,
     stopWhen: stepCountIs(MAX_STEPS),
+    maxRetries: MAX_RETRIES,
     abortSignal: options.abortSignal,
     providerOptions: chatModel.providerOptions,
   });

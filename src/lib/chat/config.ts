@@ -13,6 +13,12 @@ export interface ProviderInfo {
   /** Whether a key is required; local OpenAI-compatible servers often don't. */
   needsApiKey: boolean;
   keyUrl?: string;
+  /**
+   * Whether the provider's own web search is on until the user says otherwise.
+   * Off for Gemini: its free tier has no search quota for Gemini 3, and every
+   * request that merely includes the tool is refused with a quota error.
+   */
+  searchByDefault: boolean;
 }
 
 export const PROVIDERS: Record<ChatProviderKind, ProviderInfo> = {
@@ -21,22 +27,28 @@ export const PROVIDERS: Record<ChatProviderKind, ProviderInfo> = {
     defaultModel: "claude-opus-5-5",
     needsApiKey: true,
     keyUrl: "https://console.anthropic.com/settings/keys",
+    searchByDefault: true,
   },
   openai: {
     label: "OpenAI",
     defaultModel: "gpt-5.6",
     needsApiKey: true,
     keyUrl: "https://platform.openai.com/api-keys",
+    searchByDefault: true,
   },
   google: {
     label: "Google Gemini",
-    defaultModel: "gemini-3.8-flash",
+    // The free tier allows it 500 requests a day, against 20 for 3.8 Flash,
+    // and every step of a reply is a request.
+    defaultModel: "gemini-3.5-flash-lite",
     needsApiKey: true,
     keyUrl: "https://aistudio.google.com/apikey",
+    searchByDefault: false,
   },
   "openai-compatible": {
     label: "OpenAI-compatible (OpenRouter, Ollama, LM Studio…)",
     needsApiKey: false,
+    searchByDefault: false,
   },
 };
 
@@ -72,10 +84,24 @@ export const supportsNativeSearch = (
   }
 };
 
+/** The user's choice for the provider, or its default. */
+export const isNativeSearchEnabled = (
+  settings: Pick<
+    ChatSettings,
+    "provider" | "nativeSearch" | "disableNativeSearch"
+  >
+) =>
+  settings.nativeSearch?.[settings.provider] ??
+  (!settings.disableNativeSearch &&
+    PROVIDERS[settings.provider].searchByDefault);
+
 export const getChatCapabilities = (
-  settings: Pick<ChatSettings, "provider" | "model" | "disableNativeSearch">
+  settings: Pick<
+    ChatSettings,
+    "provider" | "model" | "nativeSearch" | "disableNativeSearch"
+  >
 ): ChatCapabilities => {
-  if (settings.disableNativeSearch) {
+  if (!isNativeSearchEnabled(settings)) {
     return {
       nativeSearch: false,
       // Fetching a page is a separate tool with its own quota.

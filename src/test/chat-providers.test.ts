@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getChatConfigProblem } from "@/lib/chat/config";
+import { getChatConfigProblem, isNativeSearchEnabled } from "@/lib/chat/config";
 import { createChatModel } from "@/lib/chat/providers";
 import settingsReducer, {
   setChatApiKey,
@@ -64,6 +64,7 @@ describe("createChatModel", () => {
       provider: "google",
       apiKeys: { google: "k" },
       model: "gemini-3.8-flash",
+      nativeSearch: { google: true },
     });
     expect(gemini3.capabilities.nativeSearch).toBe(true);
 
@@ -71,6 +72,7 @@ describe("createChatModel", () => {
       provider: "google",
       apiKeys: { google: "k" },
       model: "gemini-2.5-flash",
+      nativeSearch: { google: true },
     });
     expect(gemini2.capabilities.nativeSearch).toBe(false);
     expect(gemini2.nativeTools).toEqual({});
@@ -106,6 +108,20 @@ describe("createChatModel", () => {
       nativeSearch: false,
       nativeFetch: false,
     });
+  });
+});
+
+describe("Gemini thinking", () => {
+  it("keeps models that think at length by default to low", () => {
+    const options = (model?: string) =>
+      createChatModel({ provider: "google", apiKeys: { google: "k" }, model })
+        .providerOptions;
+    expect(options("gemini-3.8-flash")).toEqual({
+      google: { thinkingConfig: { thinkingLevel: "low" } },
+    });
+    // Already minimal, or may not take a level at all.
+    expect(options()).toBeUndefined();
+    expect(options("gemini-2.5-flash")).toBeUndefined();
   });
 });
 
@@ -157,7 +173,30 @@ describe("classifyChatError", () => {
   });
 });
 
-describe("disableNativeSearch", () => {
+describe("native search setting", () => {
+  it("is off for Gemini until it's turned on, and kept per provider", () => {
+    expect(isNativeSearchEnabled({ provider: "google" })).toBe(false);
+    expect(isNativeSearchEnabled({ provider: "anthropic" })).toBe(true);
+
+    const state = settingsReducer(
+      {},
+      setChatSearch({ nativeSearch: { provider: "google", enabled: true } })
+    );
+    const { nativeSearch } = state.chat!;
+    expect(isNativeSearchEnabled({ provider: "google", nativeSearch })).toBe(true);
+    expect(
+      isNativeSearchEnabled({ provider: "anthropic", nativeSearch })
+    ).toBe(true);
+  });
+
+  it("honours the old switch until a provider has its own choice", () => {
+    const old = { provider: "anthropic", disableNativeSearch: true } as const;
+    expect(isNativeSearchEnabled(old)).toBe(false);
+    expect(
+      isNativeSearchEnabled({ ...old, nativeSearch: { anthropic: true } })
+    ).toBe(true);
+  });
+
   it("leaves the provider's search tool out of every request", () => {
     // Gemini's free tier has no search quota for Gemini 3, and a request
     // that merely includes the tool is refused.
